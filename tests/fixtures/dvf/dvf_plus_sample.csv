@@ -1,0 +1,5 @@
+idmutation|datemut|coddep|l_codinsee|libnatmut|valeurfonc|sbati|sterr|codtypbien|libtypbien|geompar_x|geompar_y|nbapt1pp|nbapt2pp|nbapt3pp|nbapt4pp|nbapt5pp|nbmai1pp|nbmai2pp|nbmai3pp|nbmai4pp|nbmai5pp
+sample-1|2024-02-27|75|75111|Vente|229200.0|16.0|0.0|121|UN APPARTEMENT|654545.3022917021|6862993.279757222|1|0|0|0|0|0|0|0|0|0
+sample-2|2024-03-12|75|75111|Vente|950000.0|100.0|35.0|111|UNE MAISON|654560.0|6863000.0|0|0|0|0|0|0|0|1|0|0
+sample-3|2024-03-14|75|75111|Vente|15000.0|10.0|0.0|131|UNE DEPENDANCE|654570.0|6863010.0|0|0|0|0|0|0|0|0|0|0
+sample-4|2024-03-15|75|75111|Vente|invalide|20.0|0.0|121|UN APPARTEMENT|654580.0|6863020.0|1|0|0|0|0|0|0|0|0|0

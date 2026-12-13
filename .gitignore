@@ -1,0 +1,36 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# JavaScript
+node_modules/
+.next/
+out/
+npm-debug.log*
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local data and coverage
+coverage/
+.coverage
+htmlcov/
+data/raw/**
+!data/raw/.gitkeep
+!data/raw/insee/
+!data/raw/insee/**/
+!data/raw/insee/**/.gitkeep
+data/reports/*
+!data/reports/.gitkeep

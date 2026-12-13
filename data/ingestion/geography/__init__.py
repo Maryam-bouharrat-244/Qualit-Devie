@@ -1,0 +1,1 @@
+"""Official French geography ingestion pipeline."""

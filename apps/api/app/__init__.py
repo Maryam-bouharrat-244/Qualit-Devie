@@ -1,0 +1,1 @@
+"""Quality Life API package."""

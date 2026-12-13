@@ -1,0 +1,160 @@
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB must be set}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER must be set}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      GEOCODING_API_URL: ${GEOCODING_API_URL:-https://data.geopf.fr/geocodage/search}
+      GEOCODING_TIMEOUT_SECONDS: ${GEOCODING_TIMEOUT_SECONDS:-5}
+      GEOCODING_CACHE_TTL_SECONDS: ${GEOCODING_CACHE_TTL_SECONDS:-300}
+      GEOCODING_RESULT_LIMIT: ${GEOCODING_RESULT_LIMIT:-5}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/migrations:/docker-entrypoint-initdb.d:ro
+      - ./database/seeds:/seeds:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    environment:
+      APP_ENV: development
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB must be set}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER must be set}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.db.healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/web.Dockerfile
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://0.0.0.0:3000"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  geography-import:
+    profiles: ["tools"]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/geography.Dockerfile
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB must be set}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER must be set}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      GEOGRAPHY_RAW_DIR: /data/raw
+      GEOGRAPHY_REPORTS_DIR: /data/reports
+    volumes:
+      - ./data/raw:/data/raw
+      - ./data/reports:/data/reports
+    depends_on:
+      db:
+        condition: service_healthy
+
+  property-market-import:
+    profiles: ["tools"]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/property-market.Dockerfile
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB must be set}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER must be set}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      DVF_RAW_DIR: /data/raw/dvf
+      DVF_REPORTS_DIR: /data/reports/dvf
+      DVF_SOURCE_FILE: ${DVF_SOURCE_FILE:-/data/raw/DVF_PLUS_2026_1_CSV_R011_ED251.zip}
+      DVF_DOWNLOAD_URL: ${DVF_DOWNLOAD_URL:-}
+      DVF_MIN_SAMPLE_SIZE: ${DVF_MIN_SAMPLE_SIZE:-5}
+    volumes:
+      - ./data/raw:/data/raw
+      - ./data/reports:/data/reports
+    depends_on:
+      db:
+        condition: service_healthy
+
+  georisques-import:
+    profiles: ["tools"]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/georisques.Dockerfile
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB must be set}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER must be set}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      GEORISQUES_API_BASE_URL: ${GEORISQUES_API_BASE_URL:-https://www.georisques.gouv.fr/api/v1}
+      GEORISQUES_API_TIMEOUT_SECONDS: ${GEORISQUES_API_TIMEOUT_SECONDS:-30}
+      GEORISQUES_COMMUNE_CODES: ${GEORISQUES_COMMUNE_CODES:-}
+      GEORISQUES_RAW_DIR: /data/raw/georisques
+      GEORISQUES_REPORTS_DIR: /data/reports/georisques
+    volumes:
+      - ./data/raw:/data/raw
+      - ./data/reports:/data/reports
+    depends_on:
+      db:
+        condition: service_healthy
+
+  amenities-import:
+    profiles: ["tools"]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/amenities.Dockerfile
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB must be set}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER must be set}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      OSM_OVERPASS_URL: ${OSM_OVERPASS_URL:-https://overpass-api.de/api/interpreter}
+      OSM_OVERPASS_URLS: ${OSM_OVERPASS_URLS:-}
+      OSM_API_TIMEOUT_SECONDS: ${OSM_API_TIMEOUT_SECONDS:-180}
+      AMENITIES_COMMUNE_CODES: ${AMENITIES_COMMUNE_CODES:-}
+      OSM_RAW_DIR: /data/raw/amenities/osm
+      OSM_REPORTS_DIR: /data/reports/amenities
+    volumes:
+      - ./data/raw:/data/raw
+      - ./data/reports:/data/reports
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data: {}

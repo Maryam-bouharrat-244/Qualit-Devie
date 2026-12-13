@@ -1,0 +1,1 @@
+"""Official INSEE indicator ingestion pipelines."""
